@@ -44,7 +44,7 @@ app.include_router(analysis_router)
 app.include_router(research_router)
 app.include_router(pdf_router)
 
-@app.get("/")
+@app.get("/api")
 def home():
     return {
         "message": "Welcome to Multi-Agent Stock Analyst!",
@@ -60,3 +60,12 @@ def health_check():
         "service": "stock-analyst-backend",
     }
 
+
+# Serve only the built client, after API routes.
+from fastapi.staticfiles import StaticFiles
+
+client_dir = PROJECT_ROOT / "frontend" / "dist"
+if (client_dir / "index.html").is_file():
+    app.mount("/", StaticFiles(directory=client_dir, html=True), name="dashboard")
+else:
+    app.get("/")(home)

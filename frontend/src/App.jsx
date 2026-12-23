@@ -22,6 +22,42 @@ async function fetchHistoricalData(stock, startDate, endDate, interval) {
 }
 
 function App() {
+  if (import.meta.env.VITE_PREVIEW === "true") return <Preview />;
+  return <Dashboard />;
+}
+
+function Preview() {
+  const [sample, setSample] = useState(null);
+  const [days, setDays] = useState(262);
+  useEffect(() => {
+    fetch("./sample.json").then(r => r.json()).then(setSample).catch(() => setSample(false));
+  }, []);
+  if (!sample) return <main className="dashboard">{sample === false ? "Reload to try again." : "Loading sample report..."}</main>;
+  const {prices, report} = sample;
+  const rows = prices.slice(-days);
+  const change = 100 * (rows.at(-1).close / rows[0].close - 1);
+  return <div className="app">
+    <header className="topbar"><div className="brand"><TrendingUp/><h1>Stock Analyst</h1></div>
+    <a style={{color:"#79d8ff"}} href="https://github.com/PrinceRajak911/multi-agent-stock-analyst">View source</a></header>
+    <main className="dashboard">
+      <section className="welcome-section"><p className="eyebrow">INTERACTIVE PREVIEW / 2024</p>
+      <h2>Demo Labs · DEMO</h2><p className="welcome-description">Synthetic daily prices in USD. Explore the chart and download the sample report. Live search and Gemini are available in the full server version.</p></section>
+      <section className="metrics-grid">
+        <div className="metric-card"><p>Last close</p><h3>${rows.at(-1).close.toFixed(2)}</h3></div>
+        <div className="metric-card"><p>Selected period change</p><h3>{change.toFixed(2)}%</h3></div>
+        <div className="metric-card"><p>Annualized volatility</p><h3>{report.risk_assessment.annualized_volatility}%</h3></div>
+      </section>
+      <section className="chart-section">
+      <label>Trading days <select style={{padding:8,margin:12}} value={days} onChange={e=>setDays(Number(e.target.value))}>{[30,90,180,262].map(n=><option key={n} value={n}>{n}</option>)}</select></label>
+      <Suspense fallback="Loading chart..."><StockChart data={rows}/></Suspense></section>
+      <section className="research-panel"><h2>Full-year research report</h2>
+        {["fundamental","technical","news","risk"].map(key=><div className="report-section" key={key}><h4 style={{textTransform:"capitalize"}}>{key}</h4><p>{report.ai_analysis[key+"_interpretation"]}</p></div>)}
+        <a className="research-button" style={{display:"inline-block"}} href="./Demo-Report.pdf" download>Download PDF</a>
+      </section>
+    </main></div>;
+}
+
+function Dashboard() {
   const [online, setOnline] = useState(null);
   useEffect(() => {
     async function check() {
